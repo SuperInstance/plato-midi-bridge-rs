@@ -36,7 +36,9 @@ impl ScaleLevel {
 
 /// Compute inflation ratio between two adjacent scales.
 pub fn inflation_ratio(lower: &ScaleLevel, upper: &ScaleLevel) -> f64 {
-    if lower.window_seconds == 0.0 { return 0.0; }
+    if lower.window_seconds == 0.0 {
+        return 0.0;
+    }
     upper.window_seconds / lower.window_seconds
 }
 

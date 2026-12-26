@@ -12,7 +12,6 @@
 ///
 /// The acceptance window is a regular decagon inscribed in a circle of radius R.
 /// By default, R = 2.0 * φ, where φ = (1+√5)/2 ≈ 1.618.
-
 use crate::PHI;
 
 #[derive(Debug, Clone)]
@@ -23,14 +22,38 @@ pub struct PenroseEncoder {
 
 /// Pre-computed 5D → 2D projection matrix (physical space)
 const PROJECTION: [[f64; 5]; 2] = [
-    [1.0, 0.30901699437494745, -0.8090169943749473, -0.8090169943749475, 0.30901699437494723],
-    [0.0, 0.9510565162951535, 0.5877852522924732, -0.5877852522924730, -0.9510565162951536],
+    [
+        1.0,
+        0.30901699437494745,
+        -0.8090169943749473,
+        -0.8090169943749475,
+        0.30901699437494723,
+    ],
+    [
+        0.0,
+        0.9510565162951535,
+        0.5877852522924732,
+        -0.5877852522924730,
+        -0.9510565162951536,
+    ],
 ];
 
 /// Pre-computed 5D → 2D projection matrix (perpendicular space)
 const PERP_PROJECTION: [[f64; 5]; 2] = [
-    [1.0, -0.8090169943749473, 0.30901699437494745, 0.30901699437494723, -0.8090169943749475],
-    [0.0, 0.5877852522924732, -0.9510565162951536, -0.9510565162951535, 0.5877852522924732],
+    [
+        1.0,
+        -0.8090169943749473,
+        0.30901699437494745,
+        0.30901699437494723,
+        -0.8090169943749475,
+    ],
+    [
+        0.0,
+        0.5877852522924732,
+        -0.9510565162951536,
+        -0.9510565162951535,
+        0.5877852522924732,
+    ],
 ];
 
 impl PenroseEncoder {
@@ -50,8 +73,16 @@ impl PenroseEncoder {
 
     /// Project to perpendicular space (for acceptance window check).
     pub fn project_perp(v: &[f64; 5]) -> (f64, f64) {
-        let x = v.iter().zip(PERP_PROJECTION[0].iter()).map(|(a, b)| a * b).sum();
-        let y = v.iter().zip(PERP_PROJECTION[1].iter()).map(|(a, b)| a * b).sum();
+        let x = v
+            .iter()
+            .zip(PERP_PROJECTION[0].iter())
+            .map(|(a, b)| a * b)
+            .sum();
+        let y = v
+            .iter()
+            .zip(PERP_PROJECTION[1].iter())
+            .map(|(a, b)| a * b)
+            .sum();
         (x, y)
     }
 
@@ -64,7 +95,7 @@ impl PenroseEncoder {
         if dist > self.window_radius {
             return false;
         }
-        
+
         // Decagon vertex check
         // A regular decagon centered at origin has vertices at:
         // (R·cos(n·π/5), R·sin(n·π/5)) for n in 0..10
@@ -113,16 +144,12 @@ impl PenroseEncoder {
     /// Deflation: coarsen a tiling by factor 1/φ.
     /// Each point's coordinates are divided by φ, then re-accepted.
     pub fn deflate(&self, points: &[(f64, f64)]) -> Vec<(f64, f64)> {
-        points.iter()
-            .map(|(x, y)| (x * PHI, y * PHI))
-            .collect()
+        points.iter().map(|(x, y)| (x * PHI, y * PHI)).collect()
     }
 
     /// Inflation: refine a tiling by factor φ.
     pub fn inflate(&self, points: &[(f64, f64)]) -> Vec<(f64, f64)> {
-        points.iter()
-            .map(|(x, y)| (x / PHI, y / PHI))
-            .collect()
+        points.iter().map(|(x, y)| (x / PHI, y / PHI)).collect()
     }
 }
 

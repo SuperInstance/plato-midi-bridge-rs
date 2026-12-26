@@ -28,14 +28,14 @@
 //! ```
 
 mod eisenstein;
+mod multiscale;
 mod penrose;
 mod style;
-mod multiscale;
 
 pub use eisenstein::EisensteinLattice;
+pub use multiscale::ScaleLevel;
 pub use penrose::PenroseEncoder;
 pub use style::StyleVector;
-pub use multiscale::ScaleLevel;
 
 use std::f64::consts::PI;
 
@@ -45,10 +45,10 @@ pub const PHI: f64 = 1.6180339887498948482045868343656381177;
 /// The 5th roots of unity for Penrose projection
 pub const FIFTH_ROOTS: [(f64, f64); 5] = [
     (1.0, 0.0),
-    (0.30901699437494745, 0.9510565162951535),   // e^{2πi/5}
-    (-0.8090169943749473, 0.5877852522924732),    // e^{4πi/5}
-    (-0.8090169943749475, -0.5877852522924730),   // e^{6πi/5}
-    (0.30901699437494723, -0.9510565162951536),   // e^{8πi/5}
+    (0.30901699437494745, 0.9510565162951535),  // e^{2πi/5}
+    (-0.8090169943749473, 0.5877852522924732),  // e^{4πi/5}
+    (-0.8090169943749475, -0.5877852522924730), // e^{6πi/5}
+    (0.30901699437494723, -0.9510565162951536), // e^{8πi/5}
 ];
 
 #[cfg(test)]
@@ -65,7 +65,11 @@ mod tests {
         assert_eq!(FIFTH_ROOTS.len(), 5);
         for (re, im) in &FIFTH_ROOTS {
             let mag = (re * re + im * im).sqrt();
-            assert!((mag - 1.0).abs() < 1e-14, "Root magnitude should be 1, got {}", mag);
+            assert!(
+                (mag - 1.0).abs() < 1e-14,
+                "Root magnitude should be 1, got {}",
+                mag
+            );
         }
     }
 }

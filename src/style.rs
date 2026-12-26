@@ -16,16 +16,25 @@ impl StyleVector {
 
     /// Cosine similarity
     pub fn cosine_similarity(&self, other: &StyleVector) -> f64 {
-        let dot: f64 = self.dims.iter().zip(other.dims.iter()).map(|(a, b)| a * b).sum();
+        let dot: f64 = self
+            .dims
+            .iter()
+            .zip(other.dims.iter())
+            .map(|(a, b)| a * b)
+            .sum();
         let norm1: f64 = self.dims.iter().map(|a| a * a).sum::<f64>().sqrt();
         let norm2: f64 = other.dims.iter().map(|a| a * a).sum::<f64>().sqrt();
-        if norm1 == 0.0 || norm2 == 0.0 { return 0.0; }
+        if norm1 == 0.0 || norm2 == 0.0 {
+            return 0.0;
+        }
         (dot / (norm1 * norm2)).clamp(0.0, 1.0)
     }
 
     /// Euclidean distance
     pub fn euclidean_distance(&self, other: &StyleVector) -> f64 {
-        self.dims.iter().zip(other.dims.iter())
+        self.dims
+            .iter()
+            .zip(other.dims.iter())
             .map(|(a, b)| (a - b) * (a - b))
             .sum::<f64>()
             .sqrt()
@@ -89,7 +98,9 @@ mod tests {
 
     #[test]
     fn test_eisenstein_chamber_from_style() {
-        let data: Vec<f64> = (0..109).map(|i| if i < 12 { (i+1) as f64 / 12.0 } else { 0.0 }).collect();
+        let data: Vec<f64> = (0..109)
+            .map(|i| if i < 12 { (i + 1) as f64 / 12.0 } else { 0.0 })
+            .collect();
         let v = StyleVector::new(&data);
         let coupling = v.to_12d();
         let chamber = EisensteinLattice::chamber(&coupling);

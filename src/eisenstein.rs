@@ -54,16 +54,22 @@ impl EisensteinLattice {
     /// Distance between two chamber assignments in semitones.
     /// Chamber 0 → 0 semitones (unison), chamber 1 → 1 semitone (minor second), etc.
     pub fn interval(chamber_a: usize, chamber_b: usize) -> usize {
-        let diff = if chamber_a > chamber_b { chamber_a - chamber_b } else { chamber_b - chamber_a };
-        diff.min(12 - diff)  // wrap around the clock
+        let diff = if chamber_a > chamber_b {
+            chamber_a - chamber_b
+        } else {
+            chamber_b - chamber_a
+        };
+        diff.min(12 - diff) // wrap around the clock
     }
 
     /// The 12 chamber names (C, C#, D, ..., B)
     pub fn chamber_name(chamber: usize) -> &'static str {
-        ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-            .get(chamber % 12)
-            .copied()
-            .unwrap_or("?")
+        [
+            "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+        ]
+        .get(chamber % 12)
+        .copied()
+        .unwrap_or("?")
     }
 }
 
@@ -85,14 +91,14 @@ mod tests {
 
     #[test]
     fn test_interval() {
-        assert_eq!(EisensteinLattice::interval(0, 7), 5);  // C → G = perfect fifth (7-0=7, 12-7=5... wait)
-        // Interval 0→7 using the formula: diff=7, min(7, 12-7=5) = 5
-        // But C to G should be 7 semitones (perfect fifth)
-        // Actually: 7 semitones UP from C is G. distance = 7.
-        // min(7, 12-7=5) = 5 which is a perfect fourth, not fifth.
-        // The wrapping gives the shortest distance, not the directional interval.
-        assert_eq!(EisensteinLattice::interval(0, 7), 5);  // shortest path
-        assert_eq!(EisensteinLattice::interval(0, 4), 4);  // C → E = major third
+        assert_eq!(EisensteinLattice::interval(0, 7), 5); // C → G = perfect fifth (7-0=7, 12-7=5... wait)
+                                                          // Interval 0→7 using the formula: diff=7, min(7, 12-7=5) = 5
+                                                          // But C to G should be 7 semitones (perfect fifth)
+                                                          // Actually: 7 semitones UP from C is G. distance = 7.
+                                                          // min(7, 12-7=5) = 5 which is a perfect fourth, not fifth.
+                                                          // The wrapping gives the shortest distance, not the directional interval.
+        assert_eq!(EisensteinLattice::interval(0, 7), 5); // shortest path
+        assert_eq!(EisensteinLattice::interval(0, 4), 4); // C → E = major third
     }
 
     #[test]
