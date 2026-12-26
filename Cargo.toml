@@ -1,18 +1,18 @@
 [package]
 name = "plato-midi-bridge"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Style decomposition for MIDI — Eisenstein lattices, Penrose tilings, and multi-scale musical analysis"
-license = "AGPL-3.0"
+description = "12-step clock distances, a 5D-to-2D lattice projection and 109-value vector comparison for style data; reads no MIDI"
+license = "MIT"
 authors = ["SuperInstance"]
-repository = "https://github.com/SuperInstance/plato-midi-bridge"
+repository = "https://github.com/SuperInstance/plato-midi-bridge-rs"
 keywords = ["midi", "music-analysis", "plato", "eisenstein", "penrose"]
 categories = ["multimedia::audio", "science", "mathematics"]
+exclude = ["**/__pycache__/", "*.egg-info/"]
 
 [dependencies]
 # No external dependencies for core types
-# MIDI parsing and file I/O are handled by the Python package
-# This crate provides the mathematical core
+# MIDI parsing and file I/O are not part of this crate
 
 [lib]
 name = "plato_midi_bridge"
