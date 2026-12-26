@@ -33,6 +33,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[allow(clippy::approx_constant)]
     fn test_phi_precision() {
         assert!((PHI - 1.618033988749895).abs() < 1e-14);
     }
