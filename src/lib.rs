@@ -15,6 +15,8 @@ pub use penrose::{PenroseEncoder, MAX_RADIUS};
 pub use style::StyleVector;
 
 /// Golden ratio φ = (1 + √5) / 2
+// Written out so that older compilers, without the std constant, still build.
+#[allow(clippy::approx_constant)]
 pub const PHI: f64 = 1.6180339887498948482045868343656381177;
 
 /// The 5th roots of unity for Penrose projection
