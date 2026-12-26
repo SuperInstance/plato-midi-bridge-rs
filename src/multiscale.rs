@@ -34,12 +34,11 @@ impl ScaleLevel {
     }
 }
 
-/// Compute inflation ratio between two adjacent scales.
-pub fn inflation_ratio(lower: &ScaleLevel, upper: &ScaleLevel) -> f64 {
-    if lower.window_seconds == 0.0 {
-        return 0.0;
-    }
-    upper.window_seconds / lower.window_seconds
+/// `upper` window length divided by `lower`, or `None` if that is not a
+/// finite number.
+pub fn inflation_ratio(lower: &ScaleLevel, upper: &ScaleLevel) -> Option<f64> {
+    let ratio = upper.window_seconds / lower.window_seconds;
+    ratio.is_finite().then_some(ratio)
 }
 
 #[cfg(test)]
@@ -57,7 +56,7 @@ mod tests {
     fn test_inflation_ratio() {
         let micro = ScaleLevel::new("micro", 0.025);
         let note = ScaleLevel::new("note", 0.25);
-        let ratio = inflation_ratio(&micro, &note);
+        let ratio = inflation_ratio(&micro, &note).unwrap();
         assert!((ratio - 10.0).abs() < 1e-6);
     }
 

@@ -23,19 +23,19 @@ impl EisensteinLattice {
         EisensteinLattice { n_chambers: 12 }
     }
 
-    /// Snap a coupling vector to the nearest Eisenstein chamber.
-    /// The coupling vector has 12 weights, one per potential chamber.
-    /// Returns the chamber index (0-11).
-    pub fn chamber(coupling: &[f64; 12]) -> usize {
-        let mut max_idx = 0;
-        let mut max_val = coupling[0];
+    /// The index of the largest of the 12 values (the first, if tied), or
+    /// `None` if any is NaN.
+    pub fn chamber(coupling: &[f64; 12]) -> Option<usize> {
+        if coupling.iter().any(|v| v.is_nan()) {
+            return None;
+        }
+        let mut best = 0;
         for (i, &val) in coupling.iter().enumerate() {
-            if val > max_val {
-                max_val = val;
-                max_idx = i;
+            if val > coupling[best] {
+                best = i;
             }
         }
-        max_idx
+        Some(best)
     }
 
     /// Project a 12-chamber coupling vector to a point on the Eisenstein lattice.
@@ -51,15 +51,10 @@ impl EisensteinLattice {
         (x, y)
     }
 
-    /// Distance between two chamber assignments in semitones.
-    /// Chamber 0 → 0 semitones (unison), chamber 1 → 1 semitone (minor second), etc.
+    /// Shortest distance round the 12-step clock. Any number is taken modulo 12.
     pub fn interval(chamber_a: usize, chamber_b: usize) -> usize {
-        let diff = if chamber_a > chamber_b {
-            chamber_a - chamber_b
-        } else {
-            chamber_b - chamber_a
-        };
-        diff.min(12 - diff) // wrap around the clock
+        let diff = (chamber_a % 12).abs_diff(chamber_b % 12);
+        diff.min(12 - diff)
     }
 
     /// The 12 chamber names (C, C#, D, ..., B)
@@ -73,6 +68,12 @@ impl EisensteinLattice {
     }
 }
 
+impl Default for EisensteinLattice {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,7 +81,7 @@ mod tests {
     #[test]
     fn test_chamber_selection() {
         let coupling = [0.0, 0.0, 0.0, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
-        assert_eq!(EisensteinLattice::chamber(&coupling), 3);
+        assert_eq!(EisensteinLattice::chamber(&coupling), Some(3));
     }
 
     #[test]

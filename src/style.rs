@@ -1,5 +1,4 @@
 /// 109-dimensional musical style vector.
-use crate::EisensteinLattice;
 
 #[derive(Debug, Clone)]
 pub struct StyleVector {
@@ -7,27 +6,33 @@ pub struct StyleVector {
 }
 
 impl StyleVector {
-    pub fn new(data: &[f64]) -> Self {
+    /// Up to 109 finite values; missing ones are 0. `None` for more values or
+    /// a value that is not finite.
+    pub fn new(data: &[f64]) -> Option<Self> {
+        if data.len() > 109 || !data.iter().all(|x| x.is_finite()) {
+            return None;
+        }
         let mut dims = [0.0; 109];
-        let n = data.len().min(109);
-        dims[..n].copy_from_slice(&data[..n]);
-        StyleVector { dims }
+        dims[..data.len()].copy_from_slice(data);
+        Some(StyleVector { dims })
     }
 
-    /// Cosine similarity
-    pub fn cosine_similarity(&self, other: &StyleVector) -> f64 {
-        let dot: f64 = self
-            .dims
-            .iter()
-            .zip(other.dims.iter())
-            .map(|(a, b)| a * b)
-            .sum();
-        let norm1: f64 = self.dims.iter().map(|a| a * a).sum::<f64>().sqrt();
-        let norm2: f64 = other.dims.iter().map(|a| a * a).sum::<f64>().sqrt();
-        if norm1 == 0.0 || norm2 == 0.0 {
-            return 0.0;
-        }
-        (dot / (norm1 * norm2)).clamp(0.0, 1.0)
+    /// From -1 (opposite) to 1 (same direction). `None` if either vector is all
+    /// zeros or holds a value that is not finite.
+    pub fn cosine_similarity(&self, other: &StyleVector) -> Option<f64> {
+        // Scaling by the largest entry first keeps the squares in range.
+        let unit = |v: &[f64; 109]| {
+            let top = v.iter().fold(0.0f64, |m, x| m.max(x.abs()));
+            if top == 0.0 || !v.iter().all(|x| x.is_finite()) {
+                return None;
+            }
+            let scaled = v.map(|x| x / top);
+            let norm = scaled.iter().map(|a| a * a).sum::<f64>().sqrt();
+            Some(scaled.map(|x| x / norm))
+        };
+        let (a, b) = (unit(&self.dims)?, unit(&other.dims)?);
+        let dot: f64 = a.iter().zip(b.iter()).map(|(a, b)| a * b).sum();
+        Some(dot.clamp(-1.0, 1.0))
     }
 
     /// Euclidean distance
@@ -58,9 +63,7 @@ impl StyleVector {
     /// Reduce to 12-dim Eisenstein coupling vector
     pub fn to_12d(&self) -> [f64; 12] {
         let mut coupling = [0.0; 12];
-        for i in 0..12 {
-            coupling[i] = self.dims[i.min(108)];
-        }
+        coupling.copy_from_slice(&self.dims[..12]);
         coupling
     }
 }
@@ -73,22 +76,22 @@ mod tests {
     #[test]
     fn test_style_vector_creation() {
         let data = vec![0.5; 109];
-        let v = StyleVector::new(&data);
+        let v = StyleVector::new(&data).unwrap();
         assert!((v.dims[0] - 0.5).abs() < 1e-10);
     }
 
     #[test]
     fn test_cosine_similarity_identical() {
         let data: Vec<f64> = (0..109).map(|i| (i as f64) / 109.0).collect();
-        let v1 = StyleVector::new(&data);
-        let v2 = StyleVector::new(&data);
-        assert!((v1.cosine_similarity(&v2) - 1.0).abs() < 1e-10);
+        let v1 = StyleVector::new(&data).unwrap();
+        let v2 = StyleVector::new(&data).unwrap();
+        assert!((v1.cosine_similarity(&v2).unwrap() - 1.0).abs() < 1e-10);
     }
 
     #[test]
     fn test_5d_reduction() {
         let data: Vec<f64> = (0..109).map(|i| (i as f64) / 50.0).collect();
-        let v = StyleVector::new(&data);
+        let v = StyleVector::new(&data).unwrap();
         let d5 = v.to_5d();
         assert_eq!(d5.len(), 5);
         for val in &d5 {
@@ -101,17 +104,16 @@ mod tests {
         let data: Vec<f64> = (0..109)
             .map(|i| if i < 12 { (i + 1) as f64 / 12.0 } else { 0.0 })
             .collect();
-        let v = StyleVector::new(&data);
+        let v = StyleVector::new(&data).unwrap();
         let coupling = v.to_12d();
-        let chamber = EisensteinLattice::chamber(&coupling);
+        let chamber = EisensteinLattice::chamber(&coupling).unwrap();
         assert!(chamber < 12);
     }
 
     #[test]
-    fn test_orthogonal_vectors_distant() {
-        let v1 = StyleVector::new(&[1.0; 109]);
-        let v2 = StyleVector::new(&[0.0; 109]);
-        let sim = v1.cosine_similarity(&v2);
-        assert!((sim - 0.0).abs() < 1e-10);
+    fn a_zero_vector_has_no_direction() {
+        let v1 = StyleVector::new(&[1.0; 109]).unwrap();
+        let v2 = StyleVector::new(&[0.0; 109]).unwrap();
+        assert_eq!(v1.cosine_similarity(&v2), None);
     }
 }

@@ -14,6 +14,9 @@
 /// By default, R = 2.0 * φ, where φ = (1+√5)/2 ≈ 1.618.
 use crate::PHI;
 
+/// Largest radius `generate_dense_tiling` walks.
+pub const MAX_RADIUS: i32 = 8;
+
 #[derive(Debug, Clone)]
 pub struct PenroseEncoder {
     /// Acceptance window radius
@@ -33,7 +36,7 @@ const PROJECTION: [[f64; 5]; 2] = [
         0.0,
         0.9510565162951535,
         0.5877852522924732,
-        -0.5877852522924730,
+        -0.587_785_252_292_473,
         -0.9510565162951536,
     ],
 ];
@@ -51,8 +54,8 @@ const PERP_PROJECTION: [[f64; 5]; 2] = [
         0.0,
         0.5877852522924732,
         -0.9510565162951536,
-        -0.9510565162951535,
-        0.5877852522924732,
+        0.9510565162951535,
+        -0.5877852522924732,
     ],
 ];
 
@@ -92,9 +95,6 @@ impl PenroseEncoder {
     pub fn in_acceptance_window(&self, perp_x: f64, perp_y: f64) -> bool {
         // Distance from origin (inscribed circle check)
         let dist = (perp_x * perp_x + perp_y * perp_y).sqrt();
-        if dist > self.window_radius {
-            return false;
-        }
 
         // Decagon vertex check
         // A regular decagon centered at origin has vertices at:
@@ -113,32 +113,44 @@ impl PenroseEncoder {
         (px, py, accepted)
     }
 
-    /// Generate a dense tiling: return all accepted points from a grid of lattice points
-    /// around the style vector's 5D position.
-    pub fn generate_dense_tiling(&self, v: &[f64; 5], radius: i32) -> Vec<(f64, f64)> {
+    /// The accepted points among `v + n`, for integer vectors `n` with every
+    /// entry from `-radius` to `radius`, each distinct point once. This is a
+    /// disc-window selection of a projected lattice, not a Penrose tiling.
+    ///
+    /// Returns `None` if `radius` is negative or above [`MAX_RADIUS`], or `v`
+    /// is not finite.
+    pub fn generate_dense_tiling(&self, v: &[f64; 5], radius: i32) -> Option<Vec<(f64, f64)>> {
+        if !(0..=MAX_RADIUS).contains(&radius) || !v.iter().all(|x| x.is_finite()) {
+            return None;
+        }
+        // Vectors that differ by a multiple of (1,1,1,1,1) project to the same
+        // point, so only their differences from the last entry are walked.
+        let span = 2 * radius;
         let mut points = Vec::new();
-        for i in -radius..=radius {
-            for j in -radius..=radius {
-                for k in -radius..=radius {
-                    for l in -radius..=radius {
-                        for m in -radius..=radius {
-                            let zv = [
-                                v[0] + i as f64,
-                                v[1] + j as f64,
-                                v[2] + k as f64,
-                                v[3] + l as f64,
-                                v[4] + m as f64,
-                            ];
-                            let (px, py, accepted) = self.encode(&zv);
-                            if accepted {
-                                points.push((px, py));
-                            }
+        for i in -span..=span {
+            for j in -span..=span {
+                for k in -span..=span {
+                    for l in -span..=span {
+                        let low = i.min(j).min(k).min(l).min(0);
+                        let high = i.max(j).max(k).max(l).max(0);
+                        if high - low > span {
+                            continue;
+                        }
+                        let shift = -radius - low;
+                        let lattice = [i, j, k, l, 0];
+                        let mut z = *v;
+                        for (z, n) in z.iter_mut().zip(lattice) {
+                            *z += f64::from(n + shift);
+                        }
+                        let (px, py, accepted) = self.encode(&z);
+                        if accepted {
+                            points.push((px, py));
                         }
                     }
                 }
             }
         }
-        points
+        Some(points)
     }
 
     /// Deflation: coarsen a tiling by factor 1/φ.
@@ -207,7 +219,10 @@ mod tests {
     fn test_dense_tiling_produces_points() {
         let encoder = PenroseEncoder::new(Some(10.0));
         let v = [0.0, 0.0, 0.0, 0.0, 0.0];
-        let points = encoder.generate_dense_tiling(&v, 1);
-        assert!(points.len() > 0, "Dense tiling should produce some points");
+        let points = encoder.generate_dense_tiling(&v, 1).unwrap();
+        assert!(
+            !points.is_empty(),
+            "Dense tiling should produce some points"
+        );
     }
 }
