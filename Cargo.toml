@@ -1,6 +1,6 @@
 [package]
 name = "plato-midi-bridge"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 description = "12-step clock distances, a 5D-to-2D lattice projection and 109-value vector comparison for style data; reads no MIDI"
 homepage = "https://github.com/SuperInstance/plato-midi-bridge-rs"
